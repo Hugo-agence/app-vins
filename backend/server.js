@@ -778,14 +778,14 @@ async function watchSupplierMailbox() {
     return;
   }
 
-  const imap = new Imap({
-    user: process.env.IMAP_USER,
-    password: process.env.IMAP_PASSWORD,
-    host: process.env.IMAP_HOST,
-    port: 993,
-    tls: true
+const imap = new Imap({
+  user: process.env.IMAP_USER,
+  password: process.env.IMAP_PASSWORD,
+  host: process.env.IMAP_HOST,
+  port: 993,
+  tls: true,
   tlsOptions: { rejectUnauthorized: false }
-  });
+});
 
   imap.once('ready', () => {
     imap.openBox('INBOX', false, (err, box) => {
