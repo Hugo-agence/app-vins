@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vino Pro — Aperçu Application</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400&family=Cormorant+Garamond:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --burgundy: #6B1A2A;
+    --burgundy-light: #8B2A3E;
+    --burgundy-dark: #3D0D18;
+    --gold: #C9A84C;
+    --gold-light: #E2C47A;
+    --cream: #F5EDD6;
+    --cream-light: #FAF5E8;
+    --dark: #0D0608;
+    --dark-card: #160B0E;
+    --dark-el: #1E0F13;
+    --dark-border: #2A1519;
+    --text-primary: #F5EDD6;
+    --text-secondary: #B8A89A;
+    --text-muted: #6B5A52;
+    --success: #4CAF76;
+    --warning: #F0A500;
+    --error: #E05252;
+    --info: #4A90D9;
+  }
+
+  body {
+    background: #080304;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    overflow-x: hidden;
+  }
+
+  /* Fond ambiance */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 20%, rgba(107,26,42,0.25) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 80% 80%, rgba(201,168,76,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 70% 50% at 50% 50%, rgba(13,6,8,0.9) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-title {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    margin-bottom: 50px;
+    animation: fadeUp 0.8s ease both;
+  }
+  .page-title h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 48px);
+    color: var(--cream);
+    letter-spacing: 8px;
+    font-weight: 400;
+    margin-bottom: 8px;
+  }
+  .page-title .gold-line {
+    width: 60px; height: 1px;
+    background: var(--gold);
+    margin: 16px auto;
+  }
+  .page-title p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 300;
+  }
+
+  /* Navigation écrans */
+  .screen-nav {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+  .nav-btn {
+    padding: 8px 20px;
+    border-radius: 100px;
+    border: 1px solid var(--dark-border);
+    background: var(--dark-card);
+    color: var(--text-muted);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  .nav-btn:hover { border-color: var(--burgundy); color: var(--text-secondary); }
+  .nav-btn.active { background: var(--burgundy-dark); border-color: var(--burgundy); color: var(--cream); }
+
+  /* Conteneur téléphone */
+  .phone-container {
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .phone-frame {
+    width: 375px;
+    height: 812px;
+    background: var(--dark);
+    border-radius: 52px;
+    border: 2px solid #2a2a2a;
+    overflow: hidden;
+    position: relative;
+    box-shadow:
+      0 0 0 1px #1a1a1a,
+      0 60px 120px rgba(0,0,0,0.8),
+      0 30px 60px rgba(107,26,42,0.2),
+      inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  /* Notch */
+  .phone-notch {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 130px; height: 34px;
+    background: #000;
+    border-radius: 0 0 20px 20px;
+    z-index: 100;
+  }
+
+  /* Écrans */
+  .screen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    scrollbar-width: none;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen.active { opacity: 1; pointer-events: all; }
+
+  /* ================================
+     ÉCRAN 1 — LOGIN
+  ================================ */
+  #screen-login {
+    background: var(--dark);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 32px 40px;
+  }
+  #screen-login::before {
+    content: '';
+    position: absolute;
+    top: -100px; right: -100px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: var(--burgundy);
+    opacity: 0.12;
+    pointer-events: none;
+  }
+  #screen-login::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -80px;
+    width: 250px; height: 250px;
+    border-radius: 50%;
+    background: var(--gold);
+    opacity: 0.06;
+    pointer-events: none;
+  }
+  .login-logo { text-align: center; margin-bottom: 48px; }
+  .login-logo .emoji { font-size: 52px; display: block; margin-bottom: 12px; }
+  .login-logo h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px; letter-spacing: 12px;
+    color: var(--cream); font-weight: 400;
+    margin-bottom: 16px;
+  }
+  .login-logo .sep { width: 50px; height: 1px; background: var(--gold); margin: 0 auto 16px; }
+  .login-logo p { color: var(--text-secondary); font-size: 11px; letter-spacing: 3px; text-transform: uppercase; font-family: 'Montserrat', sans-serif; }
+
+  .login-field { margin-bottom: 20px; }
+  .login-field label { display: block; color: var(--gold); font-family: 'Montserrat', sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .login-field input {
+    width: 100%; padding: 12px 14px;
+    background: var(--dark-card);
+    border: 1px solid var(--dark-border);
+    border-radius: 3px;
+    color: var(--text-primary);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    outline: none;
+  }
+  .login-field input:focus { border-color: var(--burgundy); }
+
+  .login-forgot { text-align: right; margin-bottom: 28px; }
+  .login-forgot a { color: var(--text-secondary); font-size: 13px; text-decoration: none; }
+
+  .login-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--burgundy), var(--burgundy-light));
+    border: none; border-radius: 3px;
+    color: var(--cream);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px; letter-spacing: 4px; text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(107,26,42,0.4);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .login-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(107,26,42,0.5); }
+
+  .login-footer { text-align: center; margin-top: 48px; }
+  .login-footer .sep { width: 50px; height: 1px; background: var(--dark-border); margin: 0 auto 16px; }
+  .login-footer p { color: var(--text-muted); font-size: 11px; font-family: 'Montserrat', sans-serif; }
+
+  /* ================================
+     ÉCRAN 2 — CATALOGUE
+  ================================ */
+  #screen-catalog { background: var(--dark); }
+
+  .catalog-header {
+    background: linear-gradient(180deg, #0D0608 0%, #160B0E 100%);
+    padding: 50px 20px 12px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .catalog-topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px;
+  }
+  .catalog-topbar h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; color: var(--cream);
+    letter-spacing: 5px; font-weight: 400;
+  }
+  .cart-icon { position: relative; }
+  .cart-badge {
+    position: absolute; top: -4px; right: -4px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--burgundy);
+    color: var(--cream); font-size: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Montserrat', sans-serif;
+  }
+
+  .search-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--dark-card);
+    border: 1px solid var(--dark-border);
+    border-radius: 4px; padding: 9px 14px;
+    margin-bottom: 12px;
+  }
+  .search-bar span { color: var(--text-muted); font-size: 16px; }
+  .search-bar p { color: var(--text-muted); font-size: 14px; }
+
+  .filter-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .filter-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    white-space: nowrap; padding: 5px 14px;
+    border-radius: 100px; border: 1px solid var(--dark-border);
+    background: var(--dark-card);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px; color: var(--text-secondary);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .chip.active { background: var(--burgundy-dark); border-color: var(--burgundy); color: var(--cream); }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; }
+
+  .product-card {
+    background: var(--dark-card);
+    border: 1px solid var(--dark-border);
+    border-radius: 10px; overflow: hidden;
+    transition: transform 0.2s ease;
+  }
+  .product-card:hover { transform: translateY(-2px); }
+  .product-img {
+    height: 140px;
+    background: var(--dark-el);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 42px;
+    position: relative;
+  }
+  .product-img-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(107,26,42,0.15), rgba(201,168,76,0.05));
+  }
+  .fav-btn {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(13,6,8,0.7);
+    border-radius: 50%; width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; cursor: pointer;
+  }
+  .product-info { padding: 10px 10px 12px; }
+  .product-type {
+    display: inline-block; padding: 2px 8px;
+    border-radius: 2px; font-size: 9px;
+    font-family: 'Montserrat', sans-serif; font-weight: 600;
+    letter-spacing: 0.5px; margin-bottom: 6px;
+  }
+  .type-rouge { background: #722F37; color: var(--cream); }
+  .type-blanc { background: #D4B896; color: #1a0a0e; }
+  .type-rose { background: #D4607E; color: var(--cream); }
+  .type-champagne { background: #C8A84B; color: #1a0a0e; }
+  .product-name { color: var(--text-primary); font-size: 13px; font-weight: 500; margin-bottom: 2px; line-height: 1.3; }
+  .product-producer { color: var(--text-secondary); font-size: 11px; margin-bottom: 2px; }
+  .product-region { color: var(--text-muted); font-size: 10px; font-family: 'Montserrat', sans-serif; margin-bottom: 10px; }
+  .product-footer { display: flex; justify-content: space-between; align-items: center; }
+  .product-price { color: var(--gold); font-size: 14px; font-weight: 600; }
+  .product-discount { color: var(--success); font-size: 9px; font-family: 'Montserrat', sans-serif; }
+  .add-btn {
+    width: 30px; height: 30px; border-radius: 4px;
+    background: linear-gradient(135deg, var(--burgundy), var(--burgundy-light));
+    display: flex; align-items: center; justify-content: center;
+    color: var(--cream); font-size: 18px; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(107,26,42,0.4);
+  }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: sticky; bottom: 0;
+    background: var(--dark-card);
+    border-top: 1px solid var(--dark-border);
+    display: flex;
+    padding: 10px 0 24px;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 3px;
+    cursor: pointer; padding: 4px 0;
+  }
+  .nav-item .icon { font-size: 22px; }
+  .nav-item .label { font-family: 'Montserrat', sans-serif; font-size: 9px; color: var(--text-muted); letter-spacing: 0.5px; }
+  .nav-item.active .label { color: var(--gold); }
+  .nav-item.active .icon { filter: drop-shadow(0 0 4px var(--gold)); }
+
+  /* ================================
+     ÉCRAN 3 — FACTURES
+  ================================ */
+  #screen-invoices { background: var(--dark); }
+
+  .inv-header {
+    background: linear-gradient(180deg, #0D0608, #160B0E);
+    padding: 50px 20px 16px;
+  }
+  .inv-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; color: var(--cream);
+    letter-spacing: 5px; font-weight: 400; margin-bottom: 20px;
+  }
+
+  .summary-cards { display: flex; gap: 8px; margin-bottom: 16px; }
+  .sum-card {
+    flex: 1; background: var(--dark-el);
+    border: 1px solid var(--dark-border);
+    border-radius: 6px; padding: 10px 8px; text-align: center;
+  }
+  .sum-count { font-size: 22px; font-weight: 700; font-family: 'Playfair Display', serif; }
+  .sum-label { font-family: 'Montserrat', sans-serif; font-size: 9px; color: var(--text-muted); letter-spacing: 0.5px; margin-top: 2px; }
+
+  .filter-tabs { display: flex; gap: 6px; }
+  .filter-tab {
+    padding: 5px 14px; border-radius: 100px;
+    border: 1px solid var(--dark-border);
+    background: var(--dark-card);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px; color: var(--text-muted); cursor: pointer;
+  }
+  .filter-tab.active { background: var(--burgundy-dark); border-color: var(--burgundy); color: var(--cream); }
+
+  .invoices-list { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  .invoice-card {
+    background: var(--dark-card);
+    border: 1px solid var(--dark-border);
+    border-radius: 10px; overflow: hidden;
+    display: flex;
+  }
+  .inv-status-bar { width: 4px; flex-shrink: 0; }
+  .inv-body { flex: 1; padding: 14px 14px 14px 12px; }
+  .inv-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .inv-number { color: var(--cream); font-size: 14px; font-weight: 500; }
+  .inv-date { color: var(--text-muted); font-size: 10px; font-family: 'Montserrat', sans-serif; margin-top: 2px; }
+  .inv-badge {
+    display: flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 100px;
+    font-family: 'Montserrat', sans-serif; font-size: 9px; font-weight: 500;
+  }
+  .inv-sep { height: 1px; background: var(--dark-border); margin-bottom: 10px; }
+  .inv-amounts { display: flex; gap: 0; margin-bottom: 10px; }
+  .inv-amount { flex: 1; }
+  .inv-amount-label { color: var(--text-muted); font-family: 'Montserrat', sans-serif; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+  .inv-amount-value { font-size: 15px; font-weight: 600; }
+  .inv-amount-divider { width: 1px; background: var(--dark-border); margin: 0 12px; }
+  .inv-due-banner {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 10px; border-radius: 6px; margin-bottom: 10px;
+    font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 500;
+  }
+  .inv-pdf-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px; border-radius: 6px;
+    background: var(--dark-el); border: 1px solid var(--dark-border);
+    font-family: 'Montserrat', sans-serif; font-size: 10px; color: var(--cream);
+  }
+  .inv-pdf-btn span { flex: 1; }
+
+  /* ================================
+     ÉCRAN 4 — MESSAGERIE
+  ================================ */
+  #screen-chat { background: var(--dark); display: flex; flex-direction: column; }
+
+  .chat-header {
+    background: linear-gradient(180deg, #0D0608, #160B0E);
+    padding: 50px 20px 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .chat-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--burgundy);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--cream); font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .chat-header-info h2 { color: var(--cream); font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 400; }
+  .chat-header-info p { color: var(--text-muted); font-family: 'Montserrat', sans-serif; font-size: 10px; }
+
+  .chat-messages { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+
+  .msg-bubble { max-width: 75%; }
+  .msg-bubble.me { align-self: flex-end; }
+  .msg-bubble.other { align-self: flex-start; }
+  .msg-text {
+    padding: 10px 14px; border-radius: 16px;
+    font-size: 14px; line-height: 1.5;
+  }
+  .msg-bubble.me .msg-text {
+    background: var(--burgundy-dark);
+    border: 1px solid var(--burgundy);
+    color: var(--cream);
+    border-radius: 16px 16px 4px 16px;
+  }
+  .msg-bubble.other .msg-text {
+    background: var(--dark-card);
+    border: 1px solid var(--dark-border);
+    color: var(--text-primary);
+    border-radius: 16px 16px 16px 4px;
+  }
+  .msg-time { font-family: 'Montserrat', sans-serif; font-size: 9px; color: var(--text-muted); margin-top: 4px; padding: 0 4px; }
+  .msg-bubble.me .msg-time { text-align: right; }
+
+  .chat-input-area {
+    padding: 12px 16px 30px;
+    background: var(--dark-card);
+    border-top: 1px solid var(--dark-border);
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  .chat-input {
+    flex: 1; background: var(--dark-el);
+    border: 1px solid var(--dark-border);
+    border-radius: 20px; padding: 10px 16px;
+    color: var(--text-secondary); font-family: 'Cormorant Garamond', serif;
+    font-size: 14px;
+  }
+  .chat-send {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--burgundy), var(--burgundy-light));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(107,26,42,0.4);
+  }
+
+  /* ================================
+     ÉCRAN 5 — NOTIFICATIONS
+  ================================ */
+  #screen-notifs { background: var(--dark); }
+
+  .notifs-header {
+    background: linear-gradient(180deg, #0D0608, #160B0E);
+    padding: 50px 20px 16px;
+  }
+  .notifs-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; color: var(--cream); letter-spacing: 5px; font-weight: 400;
+  }
+
+  .notifs-list { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+  .notif-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 14px; background: var(--dark-card);
+    border: 1px solid var(--dark-border); border-radius: 10px;
+    position: relative; overflow: hidden;
+  }
+  .notif-item.unread::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--burgundy);
+  }
+  .notif-icon { font-size: 24px; flex-shrink: 0; }
+  .notif-content { flex: 1; }
+  .notif-title { color: var(--cream); font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+  .notif-body { color: var(--text-secondary); font-size: 12px; line-height: 1.4; margin-bottom: 4px; }
+  .notif-time { color: var(--text-muted); font-family: 'Montserrat', sans-serif; font-size: 10px; }
+  .notif-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--burgundy); flex-shrink: 0; margin-top: 6px;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .screen.active { animation: slideIn 0.3s ease; }
+
+  /* Grain texture */
+  .phone-frame::after {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 200; opacity: 0.4;
+  }
+
+  /* Responsive */
+  @media (max-width: 450px) {
+    .phone-frame { width: 100vw; max-width: 375px; height: 80vh; min-height: 600px; border-radius: 0; }
+  }
+
+  .tagline-small {
+    text-align: center;
+    margin-top: 24px;
+    color: var(--text-muted);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    position: relative; z-index: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-title">
+  <h1>VINO PRO</h1>
+  <div class="gold-line"></div>
+  <p>Aperçu interactif de l'application</p>
+</div>
+
+<!-- Navigation entre écrans -->
+<div class="screen-nav">
+  <button class="nav-btn active" onclick="showScreen('login', this)">🔐 Connexion</button>
+  <button class="nav-btn" onclick="showScreen('catalog', this)">🍾 Catalogue</button>
+  <button class="nav-btn" onclick="showScreen('invoices', this)">📄 Factures</button>
+  <button class="nav-btn" onclick="showScreen('chat', this)">💬 Messagerie</button>
+  <button class="nav-btn" onclick="showScreen('notifs', this)">🔔 Notifications</button>
+</div>
+
+<!-- Téléphone -->
+<div class="phone-container">
+  <div class="phone-frame">
+    <div class="phone-notch"></div>
+
+    <!-- ÉCRAN 1 : LOGIN -->
+    <div class="screen active" id="screen-login">
+      <div class="login-logo">
+        <span class="emoji">🍷</span>
+        <h1>VINO PRO</h1>
+        <div class="sep"></div>
+        <p>Espace Clients Professionnels</p>
+      </div>
+      <div class="login-field">
+        <label>Adresse email</label>
+        <input type="email" placeholder="votre@email.com" value="jean.dupont@caviste.fr">
+      </div>
+      <div class="login-field">
+        <label>Mot de passe</label>
+        <input type="password" placeholder="••••••••" value="••••••••••">
+      </div>
+      <div class="login-forgot"><a href="#">Mot de passe oublié ?</a></div>
+      <button class="login-btn" onclick="showScreen('catalog', document.querySelectorAll('.nav-btn')[1])">SE CONNECTER</button>
+      <div class="login-footer">
+        <div class="sep"></div>
+        <p>Espace réservé aux professionnels agréés</p>
+      </div>
+    </div>
+
+    <!-- ÉCRAN 2 : CATALOGUE -->
+    <div class="screen" id="screen-catalog">
+      <div class="catalog-header">
+        <div class="catalog-topbar">
+          <h1>CATALOGUE</h1>
+          <div class="cart-icon">
+            <span style="font-size:24px; color:var(--cream)">🛍</span>
+            <div class="cart-badge">3</div>
+          </div>
+        </div>
+        <div class="search-bar">
+          <span>🔍</span>
+          <p>Rechercher un vin, un domaine...</p>
+        </div>
+        <div class="filter-chips">
+          <div class="chip active">Tous</div>
+          <div class="chip"><span class="dot" style="background:#722F37"></span>Rouge</div>
+          <div class="chip"><span class="dot" style="background:#D4B896"></span>Blanc</div>
+          <div class="chip"><span class="dot" style="background:#D4607E"></span>Rosé</div>
+          <div class="chip"><span class="dot" style="background:#C8A84B"></span>Champagne</div>
+          <div class="chip">⚙ Régions</div>
+        </div>
+      </div>
+
+      <div class="products-grid">
+        <!-- Produit 1 -->
+        <div class="product-card">
+          <div class="product-img">
+            <div class="product-img-bg"></div>
+            🍷
+            <div class="fav-btn">❤️</div>
+          </div>
+          <div class="product-info">
+            <div class="product-type type-rouge">Rouge</div>
+            <div class="product-name">Château Margaux 2018</div>
+            <div class="product-producer">Château Margaux</div>
+            <div class="product-region">Bordeaux · 2018</div>
+            <div class="product-footer">
+              <div>
+                <div class="product-price">148,00 € HT</div>
+                <div class="product-discount">-8% dès 6 btl</div>
+              </div>
+              <div class="add-btn">+</div>
+            </div>
+          </div>
+        </div>
+        <!-- Produit 2 -->
+        <div class="product-card">
+          <div class="product-img">
+            <div class="product-img-bg"></div>
+            🥂
+            <div class="fav-btn">🤍</div>
+          </div>
+          <div class="product-info">
+            <div class="product-type type-champagne">Champagne</div>
+            <div class="product-name">Krug Grande Cuvée</div>
+            <div class="product-producer">Krug</div>
+            <div class="product-region">Champagne · NM</div>
+            <div class="product-footer">
+              <div>
+                <div class="product-price">189,00 € HT</div>
+              </div>
+              <div class="add-btn">+</div>
+            </div>
+          </div>
+        </div>
+        <!-- Produit 3 -->
+        <div class="product-card">
+          <div class="product-img">
+            <div class="product-img-bg"></div>
+            🍾
+            <div class="fav-btn">❤️</div>
+          </div>
+          <div class="product-info">
+            <div class="product-type type-blanc">Blanc</div>
+            <div class="product-name">Puligny-Montrachet 2020</div>
+            <div class="product-producer">Dom. Leflaive</div>
+            <div class="product-region">Bourgogne · 2020</div>
+            <div class="product-footer">
+              <div>
+                <div class="product-price">95,00 € HT</div>
+                <div class="product-discount">-5% dès 6 btl</div>
+              </div>
+              <div class="add-btn">+</div>
+            </div>
+          </div>
+        </div>
+        <!-- Produit 4 -->
+        <div class="product-card">
+          <div class="product-img">
+            <div class="product-img-bg"></div>
+            🌹
+            <div class="fav-btn">🤍</div>
+          </div>
+          <div class="product-info">
+            <div class="product-type type-rose">Rosé</div>
+            <div class="product-name">Château Miraval 2022</div>
+            <div class="product-producer">Miraval</div>
+            <div class="product-region">Provence · 2022</div>
+            <div class="product-footer">
+              <div>
+                <div class="product-price">28,50 € HT</div>
+                <div class="product-discount">-10% dès 12 btl</div>
+              </div>
+              <div class="add-btn">+</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="icon">🏠</div><div class="label">Accueil</div></div>
+        <div class="nav-item active"><div class="icon">🍷</div><div class="label" style="color:var(--gold)">Catalogue</div></div>
+        <div class="nav-item"><div class="icon">📦</div><div class="label">Commandes</div></div>
+        <div class="nav-item" onclick="showScreen('invoices', document.querySelectorAll('.nav-btn')[2])"><div class="icon">📄</div><div class="label">Factures</div></div>
+        <div class="nav-item" onclick="showScreen('chat', document.querySelectorAll('.nav-btn')[3])"><div class="icon">💬</div><div class="label">Messages</div></div>
+        <div class="nav-item"><div class="icon">👤</div><div class="label">Profil</div></div>
+      </div>
+    </div>
+
+    <!-- ÉCRAN 3 : FACTURES -->
+    <div class="screen" id="screen-invoices">
+      <div class="inv-header">
+        <h1>MES FACTURES</h1>
+        <div class="summary-cards">
+          <div class="sum-card">
+            <div class="sum-count" style="color:var(--info)">4</div>
+            <div class="sum-label">Ouvertes</div>
+          </div>
+          <div class="sum-card">
+            <div class="sum-count" style="color:var(--error)">1</div>
+            <div class="sum-label">En retard</div>
+          </div>
+          <div class="sum-card">
+            <div class="sum-count" style="color:var(--success)">12</div>
+            <div class="sum-label">Payées</div>
+          </div>
+        </div>
+        <div class="filter-tabs">
+          <div class="filter-tab active">Toutes</div>
+          <div class="filter-tab">Ouvertes</div>
+          <div class="filter-tab">En retard</div>
+          <div class="filter-tab">Payées</div>
+        </div>
+      </div>
+
+      <div class="invoices-list">
+        <!-- Facture en retard -->
+        <div class="invoice-card">
+          <div class="inv-status-bar" style="background:var(--error)"></div>
+          <div class="inv-body">
+            <div class="inv-top">
+              <div>
+                <div class="inv-number">FAC-2024-0847</div>
+                <div class="inv-date">Émise le 15 déc. 2024</div>
+              </div>
+              <div class="inv-badge" style="background:rgba(224,82,82,0.15); color:var(--error)">
+                ⚠ En retard
+              </div>
+            </div>
+            <div class="inv-sep"></div>
+            <div class="inv-amounts">
+              <div class="inv-amount">
+                <div class="inv-amount-label">Montant HT</div>
+                <div class="inv-amount-value" style="color:var(--text-primary)">1 240,00 €</div>
+              </div>
+              <div class="inv-amount-divider"></div>
+              <div class="inv-amount">
+                <div class="inv-amount-label">Montant TTC</div>
+                <div class="inv-amount-value" style="color:var(--gold)">1 488,00 €</div>
+              </div>
+            </div>
+            <div class="inv-due-banner" style="background:rgba(224,82,82,0.1); color:var(--error)">
+              ⏱ En retard de 18 jours
+            </div>
+            <div class="inv-pdf-btn">
+              📎 <span>Voir la facture PDF</span> ↗
+            </div>
+          </div>
+        </div>
+
+        <!-- Facture ouverte avec alerte proche -->
+        <div class="invoice-card">
+          <div class="inv-status-bar" style="background:var(--warning)"></div>
+          <div class="inv-body">
+            <div class="inv-top">
+              <div>
+                <div class="inv-number">FAC-2025-0012</div>
+                <div class="inv-date">Émise le 5 jan. 2025</div>
+              </div>
+              <div class="inv-badge" style="background:rgba(240,165,0,0.15); color:var(--warning)">
+                📅 Due dans 3j
+              </div>
+            </div>
+            <div class="inv-sep"></div>
+            <div class="inv-amounts">
+              <div class="inv-amount">
+                <div class="inv-amount-label">Montant HT</div>
+                <div class="inv-amount-value" style="color:var(--text-primary)">860,00 €</div>
+              </div>
+              <div class="inv-amount-divider"></div>
+              <div class="inv-amount">
+                <div class="inv-amount-label">Montant TTC</div>
+                <div class="inv-amount-value" style="color:var(--gold)">1 032,00 €</div>
+              </div>
+            </div>
+            <div class="inv-due-banner" style="background:rgba(240,165,0,0.1); color:var(--warning)">
+              ⏱ Échéance dans 3 jours — 20 jan. 2025
+            </div>
+            <div class="inv-pdf-btn">
+              📎 <span>Voir la facture PDF</span> ↗
+            </div>
+          </div>
+        </div>
+
+        <!-- Facture payée -->
+        <div class="invoice-card">
+          <div class="inv-status-bar" style="background:var(--success)"></div>
+          <div class="inv-body">
+            <div class="inv-top">
+              <div>
+                <div class="inv-number">FAC-2024-0801</div>
+                <div class="inv-date">Émise le 2 nov. 2024</div>
+              </div>
+              <div class="inv-badge" style="background:rgba(76,175,118,0.15); color:var(--success)">
+                ✓ Payée
+              </div>
+            </div>
+            <div class="inv-sep"></div>
+            <div class="inv-amounts">
+              <div class="inv-amount">
+                <div class="inv-amount-label">Montant TTC</div>
+                <div class="inv-amount-value" style="color:var(--success)">2 160,00 €</div>
+              </div>
+              <div class="inv-amount-divider"></div>
+              <div class="inv-amount">
+                <div class="inv-amount-label">Payé le</div>
+                <div class="inv-amount-value" style="color:var(--text-secondary); font-size:13px">15 nov. 2024</div>
+              </div>
+            </div>
+            <div class="inv-pdf-btn">
+              📎 <span>Voir la facture PDF</span> ↗
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="icon">🏠</div><div class="label">Accueil</div></div>
+        <div class="nav-item" onclick="showScreen('catalog', document.querySelectorAll('.nav-btn')[1])"><div class="icon">🍷</div><div class="label">Catalogue</div></div>
+        <div class="nav-item"><div class="icon">📦</div><div class="label">Commandes</div></div>
+        <div class="nav-item active"><div class="icon">📄</div><div class="label" style="color:var(--gold)">Factures</div></div>
+        <div class="nav-item" onclick="showScreen('chat', document.querySelectorAll('.nav-btn')[3])"><div class="icon">💬</div><div class="label">Messages</div></div>
+        <div class="nav-item"><div class="icon">👤</div><div class="label">Profil</div></div>
+      </div>
+    </div>
+
+    <!-- ÉCRAN 4 : MESSAGERIE -->
+    <div class="screen" id="screen-chat">
+      <div class="chat-header">
+        <div style="font-size:20px; color:var(--cream); margin-right:4px; cursor:pointer">←</div>
+        <div class="chat-avatar">VP</div>
+        <div class="chat-header-info">
+          <h2>Vino Pro</h2>
+          <p>Commande & disponibilités</p>
+        </div>
+      </div>
+
+      <div class="chat-messages">
+        <div class="msg-bubble other">
+          <div class="msg-text">Bonjour M. Dupont, avez-vous bien reçu votre commande du 10 janvier ? Les 6 caisses de Château Margaux 2018 ?</div>
+          <div class="msg-time">Hier, 09:14</div>
+        </div>
+        <div class="msg-bubble me">
+          <div class="msg-text">Bonjour, oui tout est arrivé en parfait état. Je souhaitais justement vous contacter pour une nouvelle commande.</div>
+          <div class="msg-time">Hier, 10:32</div>
+        </div>
+        <div class="msg-bubble other">
+          <div class="msg-text">Parfait ! Nous avons également reçu un nouveau millésime exceptionnel en Bourgogne qui pourrait vous intéresser. Je vous envoie la fiche ?</div>
+          <div class="msg-time">Hier, 10:45</div>
+        </div>
+        <div class="msg-bubble me">
+          <div class="msg-text">Oui, avec plaisir. Est-ce que les tarifs dégressifs s'appliquent aussi sur ce nouveau produit ?</div>
+          <div class="msg-time">Hier, 11:02</div>
+        </div>
+        <div class="msg-bubble other">
+          <div class="msg-text">Absolument, à partir de 6 bouteilles vous bénéficiez de -8%, et -15% à partir de 12. Je vous confirme ça par écrit.</div>
+          <div class="msg-time">14:20</div>
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="chat-input">Votre message...</div>
+        <div class="chat-send">➤</div>
+      </div>
+    </div>
+
+    <!-- ÉCRAN 5 : NOTIFICATIONS -->
+    <div class="screen" id="screen-notifs">
+      <div class="notifs-header">
+        <h1>NOTIFICATIONS</h1>
+      </div>
+
+      <div class="notifs-list">
+        <div class="notif-item unread">
+          <div class="notif-icon">⚠️</div>
+          <div class="notif-content">
+            <div class="notif-title">Facture en retard</div>
+            <div class="notif-body">La facture FAC-2024-0847 est en retard de 18 jours. Montant : 1 488,00 € TTC.</div>
+            <div class="notif-time">Il y a 2 heures</div>
+          </div>
+          <div class="notif-dot"></div>
+        </div>
+
+        <div class="notif-item unread">
+          <div class="notif-icon">📅</div>
+          <div class="notif-content">
+            <div class="notif-title">Facture bientôt due</div>
+            <div class="notif-body">FAC-2025-0012 arrive à échéance dans 3 jours — 20 janvier 2025.</div>
+            <div class="notif-time">Il y a 5 heures</div>
+          </div>
+          <div class="notif-dot"></div>
+        </div>
+
+        <div class="notif-item">
+          <div class="notif-icon">🎉</div>
+          <div class="notif-content">
+            <div class="notif-title">Promotion exclusive</div>
+            <div class="notif-body">-20% sur toute la gamme Provence jusqu'au 31 janvier. Franco de port offert dès 500€.</div>
+            <div class="notif-time">Hier</div>
+          </div>
+        </div>
+
+        <div class="notif-item">
+          <div class="notif-icon">📦</div>
+          <div class="notif-content">
+            <div class="notif-title">Commande confirmée</div>
+            <div class="notif-body">CMD-2025-00234 — 3 caisses de Puligny-Montrachet. Expédition prévue le 16 jan.</div>
+            <div class="notif-time">Il y a 2 jours</div>
+          </div>
+        </div>
+
+        <div class="notif-item">
+          <div class="notif-icon">🍷</div>
+          <div class="notif-content">
+            <div class="notif-title">Nouveau millésime disponible</div>
+            <div class="notif-body">Le Barolo Riserva 2019 est arrivé en stock. Quantités limitées — réservez dès maintenant.</div>
+            <div class="notif-time">Il y a 3 jours</div>
+          </div>
+        </div>
+
+        <div class="notif-item">
+          <div class="notif-icon">✅</div>
+          <div class="notif-content">
+            <div class="notif-title">Facture réglée</div>
+            <div class="notif-body">Merci ! Le paiement de FAC-2024-0801 (2 160 € TTC) a bien été enregistré.</div>
+            <div class="notif-time">Il y a 5 jours</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item"><div class="icon">🏠</div><div class="label">Accueil</div></div>
+        <div class="nav-item" onclick="showScreen('catalog', document.querySelectorAll('.nav-btn')[1])"><div class="icon">🍷</div><div class="label">Catalogue</div></div>
+        <div class="nav-item"><div class="icon">📦</div><div class="label">Commandes</div></div>
+        <div class="nav-item" onclick="showScreen('invoices', document.querySelectorAll('.nav-btn')[2])"><div class="icon">📄</div><div class="label">Factures</div></div>
+        <div class="nav-item" onclick="showScreen('chat', document.querySelectorAll('.nav-btn')[3])"><div class="icon">💬</div><div class="label">Messages</div></div>
+        <div class="nav-item active"><div class="icon">🔔</div><div class="label" style="color:var(--gold)">Notifs</div></div>
+      </div>
+    </div>
+
+  </div><!-- /phone-frame -->
+</div><!-- /phone-container -->
+
+<p class="tagline-small">Cliquez sur les boutons en haut pour naviguer entre les écrans · Design final sur iOS/Android</p>
+
+<script>
+  function showScreen(name, btn) {
+    // Masquer tous les écrans
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    // Désactiver tous les boutons nav
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    // Activer l'écran cible
+    document.getElementById('screen-' + name).classList.add('active');
+    // Activer le bouton
+    if (btn) btn.classList.add('active');
+  }
+</script>
+</body>
+</html>
