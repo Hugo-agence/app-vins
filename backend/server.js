@@ -784,6 +784,7 @@ async function watchSupplierMailbox() {
     host: process.env.IMAP_HOST,
     port: 993,
     tls: true
+  tlsOptions: { rejectUnauthorized: false }
   });
 
   imap.once('ready', () => {
