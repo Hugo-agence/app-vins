@@ -10,6 +10,8 @@
 //     - get_wine_regions       : régions viticoles
 //     - get_database_stats     : statistiques globales
 //     - search_invoices        : recherche factures
+//     - list_emails            : liste les emails IMAP (admin)
+//     - read_email             : lit un email complet + pièces jointes (admin)
 //
 //   ÉCRITURE (admin uniquement)
 //     - create_or_update_product   : importer / mettre à jour un produit
@@ -17,6 +19,8 @@
 //     - create_invoice             : créer une facture
 //     - update_invoice_status      : changer le statut d'une facture
 //     - update_order_status        : changer le statut d'une commande
+
+const { listEmails, readEmail, isConfigured: emailIsConfigured } = require('./email-reader');
 
 // ============================================================
 // DÉFINITIONS DES OUTILS
@@ -94,6 +98,32 @@ const TOOLS_READ = [
         invoice_type: { type: 'string',  description: 'Type : client, supplier' },
         limit:        { type: 'integer', description: 'Nombre de résultats (défaut: 10)' }
       }
+    }
+  },
+  {
+    name: 'list_emails',
+    description: 'Liste les emails de la boîte mail configurée sur le serveur. Réservé aux administrateurs. Permet de consulter les emails entrants (bons de commande, factures fournisseurs, demandes clients).',
+    input_schema: {
+      type: 'object',
+      properties: {
+        filter:           { type: 'string',  description: 'Filtre : all (défaut), unread, flagged' },
+        sender:           { type: 'string',  description: 'Filtrer par adresse expéditeur (ex: fournisseur@domaine.fr)' },
+        subject_contains: { type: 'string',  description: 'Filtrer par mot-clé dans l\'objet' },
+        since:            { type: 'string',  description: 'Date minimale : date ISO, "yesterday" ou "last_week"' },
+        limit:            { type: 'integer', description: 'Nombre d\'emails à retourner (défaut: 10, max: 50)' }
+      }
+    }
+  },
+  {
+    name: 'read_email',
+    description: 'Lit le contenu complet d\'un email par son UID (obtenu via list_emails). Extrait le texte des pièces jointes PDF et fichiers texte. Réservé aux administrateurs.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        uid:          { type: 'integer', description: 'UID de l\'email (obtenu via list_emails)' },
+        mark_as_read: { type: 'boolean', description: 'Marquer l\'email comme lu après lecture (défaut: false)' }
+      },
+      required: ['uid']
     }
   }
 ];
@@ -207,7 +237,8 @@ Capacités :
 - Analyser les documents PDF pour en extraire des données (catalogues, factures)
 ${isAdmin ? `- Importer des produits dans le catalogue depuis des PDF
 - Créer et mettre à jour des factures
-- Changer le statut des commandes et factures` : ''}
+- Changer le statut des commandes et factures
+- Consulter la boîte mail pour traiter les emails entrants (bons de commande, factures fournisseurs)` : ''}
 
 Lorsque l'utilisateur joint un document :
 1. Analyse attentivement son contenu
@@ -456,6 +487,25 @@ async function executeToolCall(toolName, toolInput, userId, isAdmin, supabaseCli
           .select('id, order_number, status').single();
         if (error) return { error: error.message };
         return { success: true, order: data };
+      }
+
+      case 'list_emails': {
+        if (!isAdmin) return { error: 'Action réservée aux administrateurs' };
+        if (!emailIsConfigured()) return { error: 'Boîte mail non configurée sur ce serveur. Définissez IMAP_HOST, IMAP_USER et IMAP_PASSWORD dans le fichier .env' };
+        const emails = await listEmails({
+          filter:           toolInput.filter,
+          sender:           toolInput.sender,
+          subject_contains: toolInput.subject_contains,
+          since:            toolInput.since,
+          limit:            toolInput.limit
+        });
+        return Array.isArray(emails) ? { emails, count: emails.length } : emails;
+      }
+
+      case 'read_email': {
+        if (!isAdmin) return { error: 'Action réservée aux administrateurs' };
+        if (!emailIsConfigured()) return { error: 'Boîte mail non configurée sur ce serveur. Définissez IMAP_HOST, IMAP_USER et IMAP_PASSWORD dans le fichier .env' };
+        return readEmail(toolInput.uid, toolInput.mark_as_read === true);
       }
 
       default:
