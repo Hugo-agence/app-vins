@@ -8,6 +8,7 @@ const multer = require('multer');
 const { createClient } = require('@supabase/supabase-js');
 const pdfParse = require('pdf-parse');
 const Anthropic = require('@anthropic-ai/sdk');
+const { createWineAgent } = require('./ai-agent');
 const webpush = require('web-push');
 const cron = require('node-cron');
 const nodemailer = require('nodemailer');
@@ -31,6 +32,8 @@ const supabase = createClient(
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY
 });
+
+const wineAgent = createWineAgent(anthropic, supabase);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -879,6 +882,33 @@ app.post('/api/geo/check-zone', requireAuth, async (req, res) => {
   });
 
   res.json({ has_duplicate: isDuplicate });
+});
+
+// ============================================================
+// ROUTES - AGENT IA (VINCENT - SOMMELIER VIRTUEL)
+// ============================================================
+
+// POST /api/ai/chat
+// Body: { message: string, history?: MessageParam[] }
+// Returns: { response: string, history: MessageParam[] }
+app.post('/api/ai/chat', requireAuth, async (req, res) => {
+  const { message, history = [] } = req.body;
+  if (!message || typeof message !== 'string' || message.trim().length === 0) {
+    return res.status(400).json({ error: 'Le champ "message" est requis' });
+  }
+
+  const messages = [
+    ...history,
+    { role: 'user', content: message.trim() }
+  ];
+
+  try {
+    const result = await wineAgent.chat(messages, req.user.id, req.user.profile);
+    res.json({ response: result.message, history: result.history });
+  } catch (error) {
+    console.error('Erreur agent IA:', error);
+    res.status(500).json({ error: 'Erreur lors de la communication avec l\'agent IA' });
+  }
 });
 
 // ============================================================
