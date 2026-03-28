@@ -52,6 +52,31 @@ class ApiClient {
     });
     return response.json();
   }
+
+  // Envoi d'un message à l'agent IA (texte + fichier optionnel)
+  async postAgentMessage(
+    message: string,
+    file?: { uri: string; name: string; type: string }
+  ) {
+    const formData = new FormData();
+    formData.append('message', message);
+    if (file) {
+      formData.append('file', { uri: file.uri, name: file.name, type: file.type } as any);
+    }
+
+    const response = await fetch(`${API_URL}/api/agent/chat`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.token}` },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Erreur réseau' }));
+      throw new Error(error.error || `HTTP ${response.status}`);
+    }
+
+    return response.json() as Promise<{ response: string; timestamp: string; fileName: string | null }>;
+  }
 }
 
 export const api = new ApiClient();

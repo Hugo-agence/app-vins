@@ -19,6 +19,7 @@ import LoginScreen from './src/screens/LoginScreen';
 import CatalogScreen from './src/screens/CatalogScreen';
 import InvoicesScreen from './src/screens/InvoicesScreen';
 import MessagingScreen from './src/screens/MessagingScreen';
+import AgentScreen from './src/screens/AgentScreen';
 
 // ============================================================
 // Placeholder screens (à développer)
@@ -90,6 +91,7 @@ function MainTabs() {
             Catalog: { active: 'wine', inactive: 'wine-outline' },
             Orders: { active: 'bag', inactive: 'bag-outline' },
             Invoices: { active: 'document-text', inactive: 'document-text-outline' },
+            Agent: { active: 'sparkles', inactive: 'sparkles-outline' },
             Messaging: { active: 'chatbubbles', inactive: 'chatbubbles-outline' },
             Profile: { active: 'person', inactive: 'person-outline' },
           };
@@ -102,6 +104,19 @@ function MainTabs() {
       <Tab.Screen name="Catalog" component={CatalogScreen} options={{ title: 'Catalogue' }} />
       <Tab.Screen name="Orders" component={OrdersScreen} options={{ title: 'Commandes' }} />
       <Tab.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Factures' }} />
+      <Tab.Screen
+        name="Agent"
+        component={AgentScreen}
+        options={{
+          title: 'Vincent',
+          tabBarActiveTintColor: Colors.gold,
+          tabBarIcon: ({ focused, color }) => (
+            <View style={{ position: 'relative' }}>
+              <Ionicons name={focused ? 'sparkles' : 'sparkles-outline'} size={24} color={color} />
+            </View>
+          ),
+        }}
+      />
       <Tab.Screen
         name="Messaging"
         component={MessagingScreen}

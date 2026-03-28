@@ -35,6 +35,16 @@ const anthropic = new Anthropic({
 
 const wineAgent = createWineAgent(anthropic, supabase);
 
+// Upload multer dédié à l'agent (PDF + fichiers texte, 20 Mo max)
+const agentUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ['application/pdf', 'text/plain', 'text/csv'];
+    cb(null, allowed.includes(file.mimetype));
+  }
+});
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 50 * 1024 * 1024 } // 50MB
@@ -888,26 +898,76 @@ app.post('/api/geo/check-zone', requireAuth, async (req, res) => {
 // ROUTES - AGENT IA (VINCENT - SOMMELIER VIRTUEL)
 // ============================================================
 
-// POST /api/ai/chat
-// Body: { message: string, history?: MessageParam[] }
-// Returns: { response: string, history: MessageParam[] }
-app.post('/api/ai/chat', requireAuth, async (req, res) => {
-  const { message, history = [] } = req.body;
-  if (!message || typeof message !== 'string' || message.trim().length === 0) {
-    return res.status(400).json({ error: 'Le champ "message" est requis' });
+// POST /api/agent/chat
+// Multipart: champ 'file' (PDF/TXT, optionnel) + champ 'message' (texte)
+// Retourne : { response, timestamp }
+app.post('/api/agent/chat', requireAuth, agentUpload.single('file'), async (req, res) => {
+  const message = req.body.message?.trim();
+  if (!message) return res.status(400).json({ error: 'Le champ "message" est requis' });
+
+  const isAdmin = req.user.profile?.role === 'admin';
+  let fullMessage  = message;   // Texte complet envoyé à Claude (peut inclure le contenu du doc)
+  let displayText  = message;   // Texte court affiché dans le chat mobile
+  let fileName     = null;
+
+  // ── Traitement du document joint ────────────────────────
+  if (req.file) {
+    fileName = req.file.originalname;
+    let docText = '';
+
+    try {
+      if (req.file.mimetype === 'application/pdf') {
+        const pdfParse = require('pdf-parse');
+        const pdfData  = await pdfParse(req.file.buffer);
+        docText = pdfData.text;
+      } else {
+        // Fichier texte/CSV
+        docText = req.file.buffer.toString('utf-8');
+      }
+    } catch (err) {
+      console.error('Erreur extraction document:', err);
+      return res.status(422).json({ error: 'Impossible de lire ce fichier. Seuls les PDF et fichiers texte sont acceptés.' });
+    }
+
+    const truncated = docText.length > 20000 ? docText.substring(0, 20000) + '\n\n[... document tronqué ...]' : docText;
+    fullMessage = `${message}\n\n[Document joint : ${fileName}]\n\n${truncated}`;
+    displayText = `${message} 📎 ${fileName}`;
   }
 
-  const messages = [
-    ...history,
-    { role: 'user', content: message.trim() }
-  ];
-
   try {
-    const result = await wineAgent.chat(messages, req.user.id, req.user.profile);
-    res.json({ response: result.message, history: result.history });
-  } catch (error) {
-    console.error('Erreur agent IA:', error);
+    const result = await wineAgent.chat(
+      fullMessage,
+      req.user.id,
+      req.user.profile,
+      isAdmin,
+      displayText
+    );
+    res.json({ response: result.message, timestamp: result.timestamp, fileName });
+  } catch (err) {
+    console.error('Erreur agent IA:', err);
     res.status(500).json({ error: 'Erreur lors de la communication avec l\'agent IA' });
+  }
+});
+
+// GET /api/agent/session
+// Retourne l'historique de chat affichable (chat_history)
+app.get('/api/agent/session', requireAuth, async (req, res) => {
+  try {
+    const { chatHistory } = await wineAgent.getSession(req.user.id);
+    res.json({ chat_history: chatHistory });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/agent/session
+// Efface la session (repart de zéro)
+app.delete('/api/agent/session', requireAuth, async (req, res) => {
+  try {
+    await wineAgent.resetSession(req.user.id);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
